@@ -2,7 +2,7 @@
 
 import re
 
-STUDENT_ID = re.compile(r"(FA|SP)\d{2}-[A-Z]{3}-\d{3}")
+STUDENT_ID = re.compile(r"(FA|SP)[0-9]{2}-[A-Z]{3}-[0-9]{3}")
 
 
 class RegistrationError(Exception):

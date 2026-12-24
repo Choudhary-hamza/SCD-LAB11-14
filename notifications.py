@@ -1,6 +1,10 @@
 """Multi-channel notifications for the Campus Event system (Lab 7, Strategy pattern)."""
 
+import logging
+import re
 from abc import ABC, abstractmethod
+
+EMAIL = re.compile(r"[^@\s]+@[^@\s]+")
 
 
 class NotificationChannel(ABC):
@@ -26,10 +30,11 @@ class EmailChannel(NotificationChannel):
         """Send by email.
 
         Raises:
-            ValueError: If recipient has no "@". This is the only format check made.
+            ValueError: If recipient is not "name@domain" without spaces or line
+                breaks. Whether the address exists is not checked.
         """
-        if "@" not in recipient:
-            raise ValueError(f"invalid email address: {recipient}")
+        if not EMAIL.fullmatch(recipient):
+            raise ValueError(f"invalid email address: {recipient!r}")
         print(f"[EMAIL] to {recipient}: {message}")
 
 
@@ -39,8 +44,14 @@ class SMSChannel(NotificationChannel):
     MAX_LENGTH = 160
 
     def send(self, recipient: str, message: str) -> None:
-        """Send by SMS. Text past MAX_LENGTH is cut off without any warning."""
-        print(f"[SMS] to {recipient}: {message[: self.MAX_LENGTH]}")
+        """Send by SMS.
+
+        Raises:
+            ValueError: If message is longer than MAX_LENGTH; it is never cut.
+        """
+        if len(message) > self.MAX_LENGTH:
+            raise ValueError(f"SMS is longer than {self.MAX_LENGTH} characters")
+        print(f"[SMS] to {recipient}: {message}")
 
 
 class PushChannel(NotificationChannel):
@@ -55,21 +66,35 @@ class NotificationDispatcher:
     """Sends one notification through every configured channel."""
 
     def __init__(self, channels: list[NotificationChannel]) -> None:
-        """Store the channels; they are used in list order."""
-        self._channels = channels
+        """Copy the channels; they are used in list order.
 
-    def notify(self, recipient: str, message: str) -> None:
+        Raises:
+            ValueError: If channels is empty, because nothing would ever be sent.
+        """
+        if not channels:
+            raise ValueError("at least one channel is required")
+        self._channels = list(channels)
+
+    def notify(
+        self, recipient: str, message: str
+    ) -> list[tuple[NotificationChannel, Exception]]:
         """Send the message through all channels, in order.
 
-        A channel failure is the channel's own responsibility to handle: an
-        exception from send() is not caught here, so later channels do not run.
+        One failing channel does not stop the others. Failures are logged and
+        returned, not raised, so the caller must check the result.
 
         Args:
             recipient: Passed unchanged to every channel.
             message: Passed unchanged to every channel.
 
-        Raises:
-            Exception: Whatever the first failing channel raised.
+        Returns:
+            A (channel, exception) pair per failure; empty if all succeeded.
         """
+        failures = []
         for ch in self._channels:
-            ch.send(recipient, message)
+            try:
+                ch.send(recipient, message)
+            except Exception as error:  # channels may raise any type
+                logging.exception("%s failed", type(ch).__name__)
+                failures.append((ch, error))
+        return failures

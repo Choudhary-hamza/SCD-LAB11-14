@@ -40,7 +40,8 @@ python -m pytest
 from notifications import EmailChannel, NotificationDispatcher, SMSChannel
 
 dispatcher = NotificationDispatcher([EmailChannel(), SMSChannel()])
-dispatcher.notify("student@example.com", "Seminar at 10:00")
+failures = dispatcher.notify("student@example.com", "Seminar at 10:00")
+print(failures)  # [] when every channel succeeded
 ```
 
 To add a channel, subclass `NotificationChannel`, implement `send()`, and pass
@@ -51,12 +52,12 @@ an instance to the dispatcher. See `whatsapp.py`.
 | Class / function | Parameters | Returns | Raises |
 |---|---|---|---|
 | `NotificationChannel.send` (abstract) | `recipient: str, message: str` | `None` | Chosen by the channel |
-| `EmailChannel.send` | `recipient: str, message: str` | `None` | `ValueError` if no `@` |
-| `SMSChannel.send` | `recipient: str, message: str` | `None` | - |
+| `EmailChannel.send` | `recipient: str, message: str` | `None` | `ValueError` if not `name@domain` |
+| `SMSChannel.send` | `recipient: str, message: str` | `None` | `ValueError` over 160 characters |
 | `PushChannel.send` | `recipient: str, message: str` | `None` | - |
 | `WhatsAppChannel.send` | `recipient: str, message: str` | `None` | - |
-| `NotificationDispatcher(...)` | `channels: list[NotificationChannel]` | - | - |
-| `NotificationDispatcher.notify` | `recipient: str, message: str` | `None` | First channel failure |
+| `NotificationDispatcher(...)` | `channels: list[NotificationChannel]` | - | `ValueError` if empty |
+| `NotificationDispatcher.notify` | `recipient: str, message: str` | `list[tuple[NotificationChannel, Exception]]` | - (failures are returned) |
 | `Event(...)` | `name: str, capacity: int` | - | `ValueError` if capacity < 1 |
 | `Event.register` | `student_id: str` | `None` | `RegistrationError` |
 | `apply_discount` | `price, percent` (untyped) | rounded number | `ValueError` outside 0-100 |

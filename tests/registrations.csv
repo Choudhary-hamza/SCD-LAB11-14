@@ -1,0 +1,13 @@
+step,student_id,type,scenario,expected
+1,FA23-BSE-001,positive,First valid registration,ok
+2,FA23-BSE-002,positive,Second valid registration,ok
+3,FA23-BSE-001,negative,Same student registers twice,already registered
+4,fa23-BSE-003,negative,Lower-case session code,malformed student ID
+5,FA23BSE003,negative,Dashes missing,malformed student ID
+6,,negative,Empty ID,malformed student ID
+7,FA23-BSE-0003,boundary,One digit too many,malformed student ID
+8,FA23-BSE-03,boundary,One digit too few,malformed student ID
+9,FA٢٣-BSE-٠٠٣,negative,Arabic-Indic digits instead of 0-9,malformed student ID
+10,SP24-BCS-999,boundary,Takes the last free seat,ok
+11,FA23-BSE-004,boundary,First student after the event is full,event is full
+12,FA23-BSE-002,negative,Duplicate while the event is full,already registered
