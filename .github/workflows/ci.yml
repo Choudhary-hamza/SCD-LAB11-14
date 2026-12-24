@@ -1,0 +1,36 @@
+name: CI
+
+on: push
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash # turns on pipefail, so "| tee" cannot hide a failing test
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.14"
+      - name: Install dependencies
+        run: python -m pip install -r requirements.txt
+      - name: Run tests
+        run: python -m pytest --cov=. --cov-branch | tee "$GITHUB_STEP_SUMMARY"
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build image
+        run: docker build -t campus-notify .
+      - name: Prove the container is not root
+        run: |
+          docker run --rm campus-notify id | tee "$GITHUB_STEP_SUMMARY"
+          test "$(docker run --rm campus-notify id -u)" != 0
+      - name: Run the demo in the container
+        run: docker run --rm campus-notify
