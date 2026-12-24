@@ -30,7 +30,8 @@ jobs:
         run: docker build -t campus-notify .
       - name: Prove the container is not root
         run: |
-          docker run --rm campus-notify id | tee "$GITHUB_STEP_SUMMARY"
-          test "$(docker run --rm campus-notify id -u)" != 0
+          user=$(docker run --rm campus-notify id)
+          echo "::notice::Container runs as $user"
+          [[ $user != uid=0* ]]
       - name: Run the demo in the container
         run: docker run --rm campus-notify
